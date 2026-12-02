@@ -383,8 +383,8 @@ input[type=date],input[type=month]{min-width:0;max-width:100%}
 
 /* ===== Paste your two values here (see the setup guide). Both are safe to publish. ===== */
 const APP = {
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbx6J_w5a6mdLakWkfAMyGmq7MR45F7A17LycZN5GMklWALPiAtcGeiYXDaMTXvUxVKe/exec',
-  clientId: '1013627644783-b29g2phqkvq840clrd0p8fjl4tn4q9aa.apps.googleusercontent.com'
+  scriptUrl: 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL',
+  clientId: 'PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com'
 };
 const CONFIGURED = !/PASTE_/.test(APP.scriptUrl + APP.clientId);
 const COOL_OFF_DAYS = 3;        // wishlist waiting period
@@ -749,7 +749,7 @@ function render() {
       <div class="brand">${logo(34)}<div>Budget<span>.in</span></div></div>
       ${TABS.map(([id, label]) => `<button class="nav ${S.tab === id ? 'on' : ''}" data-act="tab" data-tab="${id}">${ic(id)}${label}</button>`).join('')}
       <button class="btn aibtn" data-act="ai">${ic('ai', 18)}Budget AI</button>
-      <button class="btn gold" data-act="add" style="margin-top:6px">${ic('plus', 18)}Log spending</button>
+      <button class="btn gold" data-act="manual" style="margin-top:6px">${ic('plus', 18)}Add manually</button>
       <button class="btn ghost" data-act="income-new" style="margin-top:6px">${ic('income', 18)}Add income</button>
     </aside>
     <main>
@@ -817,8 +817,8 @@ function viewToday() {
       <section class="card">
         <div class="card-h"><div><h2>Today</h2><p>${todays.length ? `${todays.length} entr${todays.length > 1 ? 'ies' : 'y'}. Tap one to edit.` : 'Nothing logged yet'}</p></div><b class="num" style="font-family:var(--display);font-size:22px">${rp(spentToday)}</b></div>
         ${freq.length ? `<p class="small mute" style="margin-bottom:8px">Tap to log again</p><div class="chips" style="margin-bottom:10px">${freq.map((f, i) => `<button class="chip" data-act="quick" data-i="${i}">${esc(f.item)} <small>${short(f.amount)}</small></button>`).join('')}</div>` : ''}
-        ${todays.length ? todays.map(expRow).join('') : `<div class="empty">Log your first expense with the blue AI button. Typing <b>bakso 25k, parkir 2k</b> works.</div>`}
-        <div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="income-new">${ic('income', 16)}Add income</button><button class="btn sm ghost" data-act="tab" data-tab="calendar">${ic('calendar', 16)}Calendar</button></div>
+        ${todays.length ? todays.map(expRow).join('') : `<div class="empty">Log your first expense with the blue AI button, or add it manually. Typing <b>bakso 25k, parkir 2k</b> works.</div>`}
+        <div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="manual">${ic('plus', 16)}Add manually</button><button class="btn sm ghost" data-act="income-new">${ic('income', 16)}Add income</button><button class="btn sm ghost" data-act="tab" data-tab="calendar">${ic('calendar', 16)}Calendar</button></div>
       </section>
     </div>
     <div class="col">
@@ -1402,6 +1402,21 @@ function safetyCard(k) {
     ${paylater ? ' Paylater and credit-card bills usually carry fees and interest well above a bank loan, so clearing them is often the best return you can get.' : ''}</p></section>`;
 }
 
+/* ---------- quick-add parser ---------- */
+const KW = {
+  Food: ['makan','nasi','mie','bakso','ayam','sate','soto','bubur','geprek','gacoan','warteg','padang','gofood','grabfood','shopeefood','sarapan','lunch','dinner','breakfast'],
+  Snacks: ['jajan','snack','cemilan','boba','kopi','coffee','es teh','martabak','gorengan','roti','pukis','chatime','mixue','starbucks','janji jiwa','kenangan'],
+  Groceries: ['beras','telur','sabun','sampo','shampoo','odol','sayur','galon','bumbu','minyak','alfamart','indomaret','superindo','tissue','tisu','softex','deterjen'],
+  Fuel: ['bensin','pertalite','pertamax','shell','bbm'],
+  Parking: ['parkir','parking'],
+  Laundry: ['laundry','londri'],
+  'Data & iCloud': ['kuota','pulsa','icloud','google one','paket data','wifi'],
+  Skincare: ['skincare','serum','sunscreen','toner','moisturizer','facial'],
+  Emergency: ['obat','apotek','klinik','dokter','darurat','rumah sakit'],
+  Electricity: ['listrik','token pln','pln'],
+  Boarding: ['kos','kost'],
+  Admin: ['admin','biaya transfer']
+};
 function guessCat(item) {
   const lines = curCycle().lines.map(l => l.name), t = item.toLowerCase().trim();
   const past = S.expenses.slice().reverse().find(e => e.type === 'expense' && e.item.toLowerCase().trim() === t);
@@ -1446,7 +1461,7 @@ const catOptions = (sel, extra = [], cyc) => [...new Set((cyc || curCycle()).lin
 
 function renderSheet() {
   const sh = S.sheet, P = $('#panel'); if (!sh) return;
-  const fn = { accnew: sheetAccNew, ask: sheetAsk, count: sheetCount, starget: sheetSTarget, add: sheetAdd, edit: sheetEdit, income: sheetIncome, basics: sheetBasics, line: sheetLine, plan: sheetPlan, next: sheetNext, save: sheetSave, goal: sheetGoal, wish: sheetWish, bill: sheetBill, settings: sheetSettings, explain: sheetExplain }[sh.kind];
+  const fn = { manual: sheetManual, accnew: sheetAccNew, ask: sheetAsk, count: sheetCount, starget: sheetSTarget, add: sheetAdd, edit: sheetEdit, income: sheetIncome, basics: sheetBasics, line: sheetLine, plan: sheetPlan, next: sheetNext, save: sheetSave, goal: sheetGoal, wish: sheetWish, bill: sheetBill, settings: sheetSettings, explain: sheetExplain }[sh.kind];
   P.innerHTML = fn(sh);
   if (sh.kind === 'add' || sh.kind === 'ask') P.scrollTop = P.scrollHeight;
   if (sh.kind === 'count') updateCountResult();
@@ -1479,7 +1494,7 @@ function chatHTML() {
     if (m.role === 'me') return out.push(`<div class="bubble me">${esc(m.text).replace(/\n/g, '<br>')}</div>`);
     if (!m.items) return out.push(`<div class="bubble ai ${m.tone || ''}"><p>${m.html || esc(m.text)}</p></div>`);
     const exp = m.items.filter(x => x.type !== 'income'), inc = m.items.filter(x => x.type === 'income');
-    const head = `<p>${esc(m.reply)}</p>${m.question ? `<p class="small" style="margin-top:6px"><b>${esc(m.question)}</b></p>` : ''}${m.local ? '<p class="tiny mute" style="margin-top:4px">AI is unreachable right now, so the simple reader was used.</p>' : ''}`;
+    const head = `<p>${esc(m.reply)}</p>${m.question ? `<p class="small" style="margin-top:6px"><b>${esc(m.question)}</b></p>` : ''}${m.local ? `<p class="tiny mute" style="margin-top:4px">Read with the quick reader${m.localWhy ? ` (${esc(m.localWhy)})` : ''}. Check the amounts before saving.</p>` : ''}`;
     const list = m.status === 'pending' && m.editing
       ? m.items.map((r, ii) => `<div class="prow" data-m="${mi}" data-i="${ii}">
           <div class="g"><input data-qf="item" value="${esc(r.item)}" aria-label="Item"><input class="money" inputmode="numeric" data-qf="amount" value="${mval(r.amount)}" aria-label="Amount"></div>
@@ -1494,7 +1509,7 @@ function chatHTML() {
       : `<p class="tiny mute" style="margin-top:8px">${m.status === 'saved' ? 'Saved' : m.status === 'replaced' ? 'Replaced by the corrected list below' : 'Discarded'}</p>`;
     out.push(`<div class="bubble ai ${m.status !== 'pending' ? 'done' : ''}">${head}${list}${actions}</div>`);
   });
-  if (sh.busy) out.push(`<div class="bubble ai"><p class="mute">Reading…</p></div>`);
+  if (sh.busy) out.push(`<div class="bubble ai"><p class="mute">Reading… <span id="ai-secs">${sh.secs || 0}</span>s</p>${sh.secs >= 10 ? `<p class="tiny mute" style="margin-top:6px">The AI is slow right now.</p><div class="row" style="margin-top:6px"><button class="btn sm ghost" data-act="ai-quick">Use quick reader</button><button class="btn sm ghost" data-act="ai-mode" data-v="manual">Add manually</button></div>` : ''}</div>`);
   return out.join('');
 }
 function billNote(r) {
@@ -1532,22 +1547,32 @@ async function aiSend(text) {
   const ta = $('#ai-in'); if (ta) ta.value = '';
   renderChat();
   const c = curCycle();
-  let res, local = false;
+  let res, local = false, why = '';
+  // Show a live counter; after 10s offer the quick reader; give up on the AI after 30s.
+  sh.secs = 0; sh.quick = null;
+  const tick = setInterval(() => { if (!S.sheet || !S.sheet.busy) return clearInterval(tick); sh.secs++; const el = $('#ai-secs'); if (el) el.textContent = sh.secs; if (sh.secs === 10) renderChat(); }, 1000);
+  const quick = new Promise(r => { sh.quick = () => r({ quick: true }); });
+  const limit = new Promise(r => setTimeout(() => r({ timeout: true }), 30000));
   try {
-    res = await api('ai_parse', { text, today: sh.date, categories: c.lines.map(l => l.name), accounts: S.settings.accounts.map(a => a.name),
+    const call = api('ai_parse', { text, today: sh.date, categories: c.lines.map(l => l.name), accounts: S.settings.accounts.map(a => a.name),
       bills: (c.bills || []).filter(b => !b.paid).map(b => ({ id: b.id, name: b.name, amount: b.amount - (b.paidAmount || 0) })),
-      previous: prev ? prev.items.map(({ item, amount, category, account, date, type, billId }) => ({ item, amount, category, account, date, type, billId })) : null }, 45000);
+      previous: prev ? prev.items.map(({ item, amount, category, account, date, type, billId }) => ({ item, amount, category, account, date, type, billId })) : null }, 30000);
+    const r = await Promise.race([call, quick, limit]);
+    if (r && (r.quick || r.timeout)) { why = r.quick ? 'you chose it' : 'the AI took longer than 30 seconds'; throw new Error('skip'); }
+    res = r;
   } catch (e) {
     local = true;
+    if (!why) why = e.auth ? 'please sign in again' : e.server ? e.message : e.name === 'AbortError' ? 'the AI took too long' : 'no connection';
     const rows = parseText(prev ? prev.items.map(r => `${r.item} ${r.amount}`).join(', ') + ', ' + text : text, sh.date, sh.account);
     res = { items: rows, reply: rows.length ? `I read ${rows.length} item${rows.length > 1 ? 's' : ''}.` : '', question: '' };
     if (e.auth) setSync('signin');
   }
-  if (!S.sheet) return;
+  clearInterval(tick);
+  if (S.sheet !== sh) return;   // you closed the chat or switched to Manual meanwhile
   const items = cleanItems(res.items, sh.date, sh.account);
   if (prev) prev.status = 'replaced';
   if (!items.length) sh.msgs.push({ role: 'ai', text: res.question || "I couldn't find any amounts in that. Try something like \"bakso 23k\"." });
-  else sh.msgs.push({ role: 'ai', items, reply: res.reply || `Got ${items.length} item${items.length > 1 ? 's' : ''}.`, question: res.question || '', status: 'pending', local });
+  else sh.msgs.push({ role: 'ai', items, reply: res.reply || `Got ${items.length} item${items.length > 1 ? 's' : ''}.`, question: res.question || '', status: 'pending', local, localWhy: why });
   sh.busy = false; renderChat();
 }
 function sheetEdit(sh) {
@@ -1668,6 +1693,8 @@ function sheetSettings(sh) {
         <div class="seg" style="margin-top:8px">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button data-act="theme-set" data-v="${v}" class="${themePref() === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div><h3>Account</h3><p class="small mute">Signed in as ${esc(AUTH.email)}. ${S.outbox.length} change${S.outbox.length === 1 ? '' : 's'} waiting to sync.</p>
         <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="sync-now">Sync now</button><button class="btn ghost sm" data-act="signout">Sign out</button></div></div>
+      <div><h3>AI</h3><p class="small mute">Checks the AI connection and how fast it answers.</p>
+        <button class="btn ghost sm" style="margin-top:8px" data-act="ai-test">Test AI</button><p class="small" id="ai-test-out" style="margin-top:8px"></p></div>
       <div><h3>Backup</h3><p class="small mute">Download every entry as a CSV file you can open in Sheets or Excel.</p><button class="btn ghost sm" style="margin-top:8px" data-act="export">Download CSV</button></div>
     </div>
     <div class="foot"><button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="settings-save">Save settings</button></div>`;
@@ -1928,7 +1955,7 @@ function viewRecap() {
 
 /* ---------- AI: one screen, two modes ---------- */
 const aiHead = mode => `<div class="ph"><div class="aihead"><div class="between"><h2 style="display:flex;align-items:center;gap:8px"><span style="color:var(--brand)">${ic('ai', 22)}</span>Budget AI</h2><button class="xbtn" data-act="close" aria-label="Close">${ic('x', 18)}</button></div>
-  <div class="seg"><button data-act="ai-mode" data-v="log" class="${mode === 'log' ? 'on' : ''}">Log spending</button><button data-act="ai-mode" data-v="ask" class="${mode === 'ask' ? 'on' : ''}">Ask AI</button></div></div></div>`;
+  <div class="seg"><button data-act="ai-mode" data-v="log" class="${mode === 'log' ? 'on' : ''}">AI log</button><button data-act="ai-mode" data-v="manual" class="${mode === 'manual' ? 'on' : ''}">Manual</button><button data-act="ai-mode" data-v="ask" class="${mode === 'ask' ? 'on' : ''}">Ask AI</button></div></div></div>`;
 const ASK2 = ['Explain my spending this month', 'Where can I cut spending?', 'Am I on track for my savings target?', 'Plan the rest of this cycle for me', 'How did this month compare with last month?'];
 function sheetAsk(sh) {
   const c = S.cycles.find(x => x.id === sh.cycleId) || curCycle();
@@ -1972,7 +1999,46 @@ function sheetAccNew() {
     </div>
     <div class="foot"><button class="btn ghost" data-act="count">Back</button><button class="btn" data-act="acc-new-save">Add account</button></div>`;
 }
-</script><script>
+</script>
+<script>
+/* ---------- Manual entry: no AI, instant, works offline ---------- */
+const MTYPES = [['expense', 'Spending'], ['income', 'Money in'], ['save', 'To savings']];
+function sheetManual(sh) {
+  const c = cycleFor(sh.date) || curCycle(), t = today(), y = addDays(t, -1);
+  const lines = c.lines.filter(l => l.name !== 'Bills' || (c.bills || []).length);
+  if ((c.bills || []).length && !lines.some(l => l.name === 'Bills')) lines.push({ name: 'Bills', qty: 0, unit: 0 });   // bills exist but no Bills category
+  const used = lines.filter(l => lineTotal(l, c) > 0), rest = lines.filter(l => !lineTotal(l, c));
+  const bills = (c.bills || []).filter(b => !b.paid);
+  const catChip = l => `<button class="chip ${sh.cat === l.name ? 'on' : ''}" data-act="m-cat" data-v="${esc(l.name)}"><i class="dot" style="width:8px;height:8px;background:${colorOf(l.name)}"></i>${esc(l.name)}</button>`;
+  const catBlock = sh.type === 'expense'
+    ? `<label class="f" style="margin-top:12px">Category</label><div class="chips" style="flex-wrap:wrap">${used.map(catChip).join('')}${rest.length ? rest.map(catChip).join('') : ''}</div>
+       <div id="m-billbox" style="margin-top:10px;${sh.cat === 'Bills' && bills.length ? '' : 'display:none'}"><label class="f" for="m-bill">Which bill? (optional)</label>
+         <select id="m-bill"><option value="">Not a specific bill</option>${bills.map(b => `<option value="${esc(b.id)}" ${sh.billId === b.id ? 'selected' : ''}>${esc(b.name)}, ${rp(b.amount - (b.paidAmount || 0))} left</option>`).join('')}</select></div>`
+    : sh.type === 'income'
+      ? `<label class="f" style="margin-top:12px" for="m-use">What should it do?</label><select id="m-use">${useForOptions(sh.use || 'Income', c)}</select>`
+      : '';
+  return `${aiHead('manual')}
+    <p class="small mute" style="margin:-4px 0 10px">Type it yourself. Instant, and works without signal.</p>
+    <div class="seg">${MTYPES.map(([v, l]) => `<button data-act="m-type" data-v="${v}" class="${sh.type === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="fg" style="margin-top:12px">
+      <div class="full"><label class="f" for="m-amt">Amount</label><input id="m-amt" class="money" inputmode="numeric" placeholder="Rp" value="${sh.amount ? mval(sh.amount) : ''}" autofocus style="font-size:24px;font-weight:800;padding:12px 14px"></div>
+      <div class="full"><label class="f" for="m-item">${sh.type === 'save' ? 'Note (optional)' : 'What was it? (optional)'}</label><input id="m-item" value="${esc(sh.item || '')}" placeholder="${sh.type === 'income' ? 'e.g. Bonus' : sh.type === 'save' ? 'e.g. Emergency fund' : 'e.g. Bakso'}"></div>
+    </div>
+    ${catBlock}
+    <div class="fg" style="margin-top:12px">
+      <div><label class="f">Date</label><div class="seg"><button data-act="m-date" data-v="${t}" class="${sh.date === t ? 'on' : ''}">Today</button><button data-act="m-date" data-v="${y}" class="${sh.date === y ? 'on' : ''}">Yesterday</button></div></div>
+      <div><label class="f" for="m-dt">or pick a day</label><input type="date" id="m-dt" value="${sh.date}" max="${t}"></div>
+      <div class="full"><label class="f" for="m-acc">${sh.type === 'income' ? 'Went into' : sh.type === 'save' ? 'Moved from' : 'Paid from'}</label><select id="m-acc">${accOptions(sh.acc)}</select></div>
+    </div>
+    ${sh.saved ? `<p class="small" style="margin-top:12px;color:var(--ok)">✓ ${esc(sh.saved)}</p>` : ''}
+    <div class="foot"><button class="btn ghost" data-act="m-save" data-more="1">Save + more</button><button class="btn" data-act="m-save">Save</button></div>`;
+}
+/* keep what was typed when the form redraws (type or date change) */
+function mKeep() { const sh = S.sheet; if (!sh || sh.kind !== 'manual') return;
+  const a = $('#m-amt'), i = $('#m-item'), acc = $('#m-acc'), use = $('#m-use'), bill = $('#m-bill');
+  if (a) sh.amount = parseMoney(a.value); if (i) sh.item = i.value; if (acc) sh.acc = acc.value; if (use) sh.use = use.value; if (bill) sh.billId = bill.value; }
+</script>
+<script>
 /* ---------- toast ---------- */
 let toastTimer, toastUndo = null;
 function toast(msg, undo) {
@@ -1990,7 +2056,10 @@ let busy = false;   // stops double taps creating duplicates
 
 const ACT = {
   tab: d => { S.tab = d.tab; if (d.tab === 'log' || d.tab === 'calendar') S.hist = d.tab; if (['savings', 'recap', 'health'].includes(d.tab)) S.rep = d.tab; store.set('bi.tab', S.tab); if (S.tab !== 'budget') S.viewId = null; render(); window.scrollTo({ top: 0 }); },
-  add: () => openSheet('add', { msgs: [], date: today(), account: store.get('bi.lastAcc', ''), draftText: '' }),
+  // the AI button opens whichever way of logging you used last (AI or manual)
+  add: () => store.get('bi.logMode', 'log') === 'manual' ? ACT.manual() : ACT.ailog(),
+  ailog: () => openSheet('add', { msgs: [], date: today(), account: store.get('bi.lastAcc', ''), draftText: '' }),
+  manual: d => openSheet('manual', { type: 'expense', cat: store.get('bi.lastCat', ''), acc: store.get('bi.lastAcc', ''), date: (d && d.d && d.d <= today()) ? d.d : (S.sheet && S.sheet.date) || today(), amount: 0, item: '' }),
   close: () => closeSheet(),
   undo: () => { const f = toastUndo; toastUndo = null; $('#toast').classList.remove('show'); if (f) f(); },
   quick: d => {
@@ -2004,6 +2073,21 @@ const ACT = {
   'qa-date': d => { S.sheet.draftText = ($('#ai-in') || {}).value || ''; S.sheet.date = d.d; renderSheet(); },
   'ai-example': () => { const ta = $('#ai-in'); ta.value = EXAMPLE_NOTE; S.sheet.draftText = ta.value; ta.focus(); },
   'ai-send': () => aiSend(($('#ai-in') || {}).value),
+  'ai-quick': () => { if (S.sheet && S.sheet.quick) S.sheet.quick(); },
+  'ai-test': async () => {
+    const out = $('#ai-test-out'); out.style.color = 'var(--mute)'; out.textContent = 'Testing… (up to 30 seconds)';
+    const t0 = Date.now();
+    try {
+      const r = await api('ai_test', {}, 60000);
+      const s = ((Date.now() - t0) / 1000).toFixed(1);
+      out.style.color = r.ms > 12000 ? 'var(--warn)' : 'var(--ok)';
+      out.textContent = `Working. ${r.model || 'Gemini'} read the test note in ${(r.ms / 1000).toFixed(1)}s (${s}s round trip).${r.ms > 12000 ? ' That is slow; see the setup notes.' : ''}`;
+    } catch (e) {
+      out.style.color = 'var(--bad)';
+      out.textContent = e.server ? (/unknown action/.test(e.message) ? 'Your Apps Script is still the old version. Deploy a new version of Code.gs.' : 'AI error: ' + e.message)
+        : e.auth ? 'Please sign in again, then test.' : e.name === 'AbortError' ? 'No answer within 60 seconds.' : 'Could not reach Apps Script. Check your connection.';
+    }
+  },
   'ai-no': d => { const m = S.sheet.msgs[+d.m]; if (!m) return; m.editing = true;
     S.sheet.msgs.push({ role: 'ai', text: 'No problem. Edit the list above directly, or tell me what to change below.' }); renderChat(); },
   'ai-discard': d => { const m = S.sheet.msgs[+d.m]; if (m) { m.status = 'discarded'; renderChat(); } },
@@ -2260,7 +2344,41 @@ const ACT = {
   },
   basics: () => { if (S.tab === 'recap' && S.recapId) S.viewId = S.recapId; openSheet('basics'); },
   ai: () => ACT.add(),
-  'ai-mode': d => d.v === 'ask' ? openSheet('ask', { cycleId: curCycle().id }) : ACT.add(),
+  'ai-mode': d => {
+    if (d.v === 'ask') return openSheet('ask', { cycleId: curCycle().id });
+    store.set('bi.logMode', d.v);
+    if (d.v === 'manual') {
+      // bring along what you typed: the text box, or your last message if the AI is still reading it
+      const ai = S.sheet && S.sheet.kind === 'add' ? S.sheet : null, lastMe = ai ? (ai.msgs.filter(m => m.role === 'me').pop() || {}).text : '';
+      const typed = ai ? ((($('#ai-in') || {}).value || '').trim() || (ai.busy ? lastMe : '')) : ''; const date = S.sheet && S.sheet.date;
+      ACT.manual({ d: date }); if (typed) { const r = parseText(typed, S.sheet.date, '')[0]; if (r) { Object.assign(S.sheet, { amount: r.amount, item: r.item, cat: r.category }); renderSheet(); } } return; }
+    ACT.ailog();
+  },
+  'm-type': d => { mKeep(); S.sheet.type = d.v; S.sheet.saved = ''; renderSheet(); },
+  'm-date': d => { mKeep(); S.sheet.date = d.v; renderSheet(); },
+  'm-cat': (d, el) => { S.sheet.cat = d.v; el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === el));
+    const bb = $('#m-billbox'); if (bb) bb.style.display = d.v === 'Bills' && $('#m-bill').options.length > 1 ? '' : 'none'; },
+  'm-save': d => {
+    mKeep(); const sh = S.sheet, amount = sh.amount;
+    if (!amount) { toast('Enter the amount'); const a = $('#m-amt'); if (a) a.focus(); return; }
+    if (sh.type === 'expense' && !sh.cat) return toast('Tap a category');
+    const date = sh.date && sh.date <= today() ? sh.date : today();
+    const category = sh.type === 'expense' ? sh.cat : sh.type === 'income' ? (sh.use || 'Income') : 'Savings';
+    const item = (sh.item || '').trim() || (sh.type === 'income' ? 'Income' : sh.type === 'save' ? 'Moved to savings' : category);
+    const e = entry({ item, amount, category, account: sh.acc, date, type: sh.type });
+    const ops = [{ action: 'add', expenses: [e] }];
+    if (sh.type === 'expense' && sh.cat === 'Bills' && sh.billId) {          // count it toward the chosen bill, like Mark paid
+      const f = findBill(sh.billId);
+      if (f) { const c = clone(f.c), b = c.bills.find(x => x.id === sh.billId); b.paidAmount = (b.paidAmount || 0) + amount; b.expenseIds = (b.expenseIds || []).concat(e.id);
+        if (b.paidAmount >= b.amount) { b.paid = true; b.paidOn = date; } ops.push({ action: 'saveCycle', cycle: c }); }
+    }
+    if (sh.acc) store.set('bi.lastAcc', sh.acc); if (sh.type === 'expense') store.set('bi.lastCat', sh.cat);
+    commit(...ops);
+    const msg = `Saved ${item} ${rp(amount)}`;
+    if (d.more) { Object.assign(sh, { amount: 0, item: '', billId: '', saved: msg }); renderSheet(); const a = $('#m-amt'); if (a) a.focus(); }
+    else closeSheet();
+    toast(msg, () => commit({ action: 'delete', id: e.id }));
+  },
   'ask-q': d => askSend(ASK2[+d.i]),
   'ask-go': () => askSend(($('#ask-in') || {}).value),
   'ask-month': d => { openSheet('ask', { cycleId: d.id }); askSend('Explain my spending this month: what went well, what went over, and what I should change next month.'); },
@@ -2294,7 +2412,7 @@ const ACT = {
   'cal-day': d => { S.calSel = d.d; render(); if (window.innerWidth < 960) { const c = document.querySelectorAll('.tabpage .card')[2]; if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
   'cal-nav': d => { const [y, m] = S.calMonth.split('-').map(Number), x = new Date(y, m - 1 + Number(d.d), 1); S.calMonth = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; render(); },
   'cal-today': () => { S.calMonth = today().slice(0, 7); S.calSel = today(); render(); },
-  'cal-add': () => openSheet('add', { msgs: [], date: S.calSel || today(), account: store.get('bi.lastAcc', ''), draftText: '' }),
+  'cal-add': () => store.get('bi.logMode', 'log') === 'manual' ? ACT.manual({ d: S.calSel }) : openSheet('add', { msgs: [], date: S.calSel || today(), account: store.get('bi.lastAcc', ''), draftText: '' }),
   'signin-again': () => { silentRefresh().then(() => pull()).catch(() => { AUTH = null; store.set('bi.auth', null); S.authMsg = 'Please sign in again.'; render(); }); },
   'setup-save': () => {
     const start = $('#su-start').value, payday = $('#su-pay').value;
@@ -2321,6 +2439,7 @@ function onField(ev) {
   const t = ev.target, ds = t.dataset, sh = S.sheet;
   if (t.id === 'ai-in') { sh.draftText = t.value; return; }
   if (t.id === 'ask-in') { sh.draft = t.value; return; }
+  if (t.id === 'm-dt' && ev.type === 'change') { mKeep(); sh.date = t.value && t.value <= today() ? t.value : today(); return renderSheet(); }
   if (t.id === 'qa-acc') { sh.account = t.value; return; }
   if (ds.qf) {
     const row = t.closest('.prow'), m = sh.msgs[+row.dataset.m], it = m && m.items[+row.dataset.i]; if (!it) return;
@@ -2347,6 +2466,7 @@ document.addEventListener('change', ev => { if (ev.target.type === 'checkbox' ||
 document.addEventListener('focusout', ev => { const t = ev.target; if (t.classList && t.classList.contains('money') && t.value.trim()) { t.value = mval(parseMoney(t.value)) || '0'; } });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && !ev.shiftKey && ev.target.id === 'ai-in') { ev.preventDefault(); ACT['ai-send'](); }
+  if (ev.key === 'Enter' && (ev.target.id === 'm-amt' || ev.target.id === 'm-item')) { ev.preventDefault(); ACT['m-save']({}); }
   if (ev.key === 'Enter' && !ev.shiftKey && ev.target.id === 'ask-in') { ev.preventDefault(); ACT['ask-go'](); }
 });
 
